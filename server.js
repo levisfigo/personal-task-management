@@ -150,7 +150,6 @@ app.delete("/api/tasks/:id", async (req, res) => {
         res.status(500).json({ message: "Failed to delete task" });
     }
 });
-
 // Start server after database connection
 async function startServer() {
     try {
@@ -165,4 +164,10 @@ async function startServer() {
     }
 }
 
-startServer();
+// Start server only when this file is executed directly
+if (require.main === module) {
+    startServer();
+}
+
+// Export app for automated testing
+module.exports = { app, db, initializeDatabase };
