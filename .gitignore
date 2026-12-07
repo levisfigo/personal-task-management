@@ -1,8 +1,6 @@
 node_modules/
 .env
-npm-debug.log
-.DS_Storenode_modules/
-.env
-.DS_Store
-npm-debug.log
 .env.save
+npm-debug.log
+.DS_Store
+tasks_db_backup.sql

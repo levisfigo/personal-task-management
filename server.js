@@ -3,7 +3,7 @@ const express = require("express");
 const mysql = require("mysql2/promise");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.static("public"));
@@ -73,31 +73,67 @@ app.post("/api/tasks", async (req, res) => {
     }
 });
 
-// Update task status
+// Update a task
 app.put("/api/tasks/:id", async (req, res) => {
     try {
-        const { status } = req.body;
+        const { title, description, priority, status } = req.body;
 
-        if (!["Pending", "Completed"].includes(status)) {
-            return res.status(400).json({ message: "Invalid task status" });
+        // Allow status-only updates (Complete button)
+        if (status !== undefined && title === undefined) {
+            if (!["Pending", "Completed"].includes(status)) {
+                return res.status(400).json({
+                    message: "Invalid status"
+                });
+            }
+
+            const [result] = await db.execute(
+                "UPDATE tasks SET status = ? WHERE id = ?",
+                [status, req.params.id]
+            );
+
+            if (result.affectedRows === 0) {
+                return res.status(404).json({
+                    message: "Task not found"
+                });
+            }
+
+            return res.json({
+                message: "Task status updated successfully"
+            });
+        }
+
+        // Allow full task updates
+        if (!title || !["Low", "Medium", "High"].includes(priority) ||
+            !["Pending", "Completed"].includes(status)) {
+            return res.status(400).json({
+                message: "Invalid title, priority, or status"
+            });
         }
 
         const [result] = await db.execute(
-            "UPDATE tasks SET status = ? WHERE id = ?",
-            [status, req.params.id]
+            `UPDATE tasks
+             SET title = ?, description = ?, priority = ?, status = ?
+             WHERE id = ?`,
+            [title, description || "", priority, status, req.params.id]
         );
 
         if (result.affectedRows === 0) {
-            return res.status(404).json({ message: "Task not found" });
+            return res.status(404).json({
+                message: "Task not found"
+            });
         }
 
-        res.json({ message: "Task updated successfully" });
-    } catch (error) {
-        res.status(500).json({ message: "Failed to update task" });
-    }
-});
+        res.json({
+            message: "Task updated successfully"
+        });
 
-// Delete a task
+    } catch (error) {
+        console.error("Update task error:", error);
+        res.status(500).json({
+            message: "Failed to update task"
+        });
+    }
+});// Delete a task
 app.delete("/api/tasks/:id", async (req, res) => {
     try {
         const [result] = await db.execute(
